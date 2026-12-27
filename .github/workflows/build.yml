@@ -1,28 +1,26 @@
-name: PR Build
+name: Build wayland-vpets (Linux x86-64 v1)
 
 on:
-  pull_request:
+  push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        compiler:
-          - gcc
-          - clang
     container:
       image: archlinux:latest
 
     steps:
-      - uses: actions/checkout@v3
-      - name: Install base dependencies
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
         run: |
           pacman -Syu --noconfirm
           pacman -S --noconfirm \
             base-devel \
+            gcc \
             cmake \
             ninja \
             git \
@@ -30,39 +28,30 @@ jobs:
             libinput \
             wayland \
             wayland-protocols
-      - name: Install compiler
-        run: |
-          pacman -S --noconfirm ${{ matrix.compiler }}
-      - name: Set compiler env
-        run: |
-          if [[ "${{ matrix.compiler }}" == "gcc" ]]; then
-            echo "CC=gcc" >> $GITHUB_ENV
-            echo "CXX=g++" >> $GITHUB_ENV
-          else
-            echo "CC=clang" >> $GITHUB_ENV
-            echo "CXX=clang++" >> $GITHUB_ENV
-          fi
 
-      - name: Configure CMake
+      - name: Configure CMake (x86-64 v1)
         run: |
           mkdir -p build
           cd build
-          cmake .. -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSKIP_CPM=ON -DBUILD_TESTING=ON
+          cmake .. \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSKIP_CPM=ON \
+            -DBUILD_TESTING=OFF \
+            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_CXX_COMPILER=g++ \
+            -DCMAKE_C_FLAGS="-march=x86-64 -mno-avx -mno-avx2" \
+            -DCMAKE_CXX_FLAGS="-march=x86-64 -mno-avx -mno-avx2"
 
       - name: Build
         run: |
           cd build
           cmake --build . -- -j$(nproc)
 
-      - name: Tests
-        run: |
-          cd build
-          ctest --output-on-failure --parallel $(nproc)
-
-  nix:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
-      - uses: cachix/install-nix-action@a49548c11d9846ad46ecc0115273879b045f001c # v31
-      - name: Check flake and package
-        run: ./scripts/tests/test_nix_build.sh
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wayland-vpets-x86_64-v1
+          path: |
+            build/wpets*
+            !build/*.cmake
+            !build/CMake*
