@@ -1,4 +1,4 @@
-name: Build wayland-vpets (Strict x86-64 v1)
+name: Build wayland-vpets (Strict x86-64 v1 + Audio)
 
 on:
   push:
@@ -27,9 +27,11 @@ jobs:
             pkgconf \
             libinput \
             wayland \
-            wayland-protocols
+            wayland-protocols \
+            libpipewire \
+            fftw
 
-      - name: Patch CMake & Configure (Strict x86-64 v1)
+      - name: Patch CMake & Configure (Strict x86-64 v1 + Audio)
         run: |
           find . -type f \( -name "CMakeLists.txt" -o -name "*.cmake" \) -exec sed -i \
             -e 's/-march=[^ ")]*/-march=x86-64/g' \
@@ -42,6 +44,7 @@ jobs:
           cd build
           cmake .. \
             -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_AUDIO_MODULE=ON \
             -DSKIP_CPM=ON \
             -DBUILD_TESTING=OFF \
             -DCMAKE_C_COMPILER=gcc \
@@ -62,5 +65,5 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: wayland-vpets-x86_64-v1
+          name: wayland-vpets-x86_64-v1-audio
           path: dist/usr/bin/*
