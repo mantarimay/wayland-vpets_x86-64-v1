@@ -47,11 +47,13 @@ jobs:
           cd build
           cmake --build . -- -j$(nproc)
 
+      - name: Install to staging folder
+        run: |
+          cd build
+          DESTDIR=$GITHUB_WORKSPACE/dist cmake --install . --prefix /usr
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: wayland-vpets-x86_64-v1
-          path: |
-            build/wpets*
-            !build/*.cmake
-            !build/CMake*
+          path: dist/usr/bin/*
