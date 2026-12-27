@@ -1,4 +1,4 @@
-name: Build wayland-vpets (Linux x86-64 v1)
+name: Build wayland-vpets (Strict x86-64 v1)
 
 on:
   push:
@@ -29,8 +29,15 @@ jobs:
             wayland \
             wayland-protocols
 
-      - name: Configure CMake (x86-64 v1)
+      - name: Patch CMake & Configure (Strict x86-64 v1)
         run: |
+          find . -type f \( -name "CMakeLists.txt" -o -name "*.cmake" \) -exec sed -i \
+            -e 's/-march=[^ ")]*/-march=x86-64/g' \
+            -e 's/-mtune=[^ ")]*/-mtune=generic/g' \
+            -e 's/-mbmi2\?//g' \
+            -e 's/-mavx[0-9]*//g' \
+            -e 's/-mfma//g' {} +
+
           mkdir -p build
           cd build
           cmake .. \
@@ -39,8 +46,8 @@ jobs:
             -DBUILD_TESTING=OFF \
             -DCMAKE_C_COMPILER=gcc \
             -DCMAKE_CXX_COMPILER=g++ \
-            -DCMAKE_C_FLAGS="-march=x86-64 -mno-avx -mno-avx2" \
-            -DCMAKE_CXX_FLAGS="-march=x86-64 -mno-avx -mno-avx2"
+            -DCMAKE_C_FLAGS="-march=x86-64 -mno-avx -mno-avx2 -mno-bmi -mno-bmi2 -mno-fma" \
+            -DCMAKE_CXX_FLAGS="-march=x86-64 -mno-avx -mno-avx2 -mno-bmi -mno-bmi2 -mno-fma"
 
       - name: Build
         run: |
